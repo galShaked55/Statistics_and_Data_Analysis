@@ -40,23 +40,24 @@ def empirical_centralized_third_moment(n=20, p=[0.2, 0.1, 0.1, 0.1, 0.2, 0.3], k
     Create k experiments where X is sampled. Calculate the empirical centralized third moment of Y based 
     on your k experiments.
     """
-    if seed is not None:
-        np.random.seed(seed)
+    #if seed is not None:
+    #    np.random.seed(seed)
     
-    return empirical_moment
+    #return empirical_moment
+    pass
 
 def class_moment():
-    
-    return moment
 
+    #return moment
+    pass
 def plot_moments():
     
-    return dist_var
-    
+    #return dist_var
+    pass
 def plot_moments_smaller_variance():
     
-    return dist_var
-    
+    #return dist_var
+    pass
     
 ### Question 3 ###
 
@@ -73,8 +74,9 @@ def NFoldConv(P, n):
     - Q: 2d numpy array: [[values], [probabilities]].
     """
     
-    return Q
-    
+    #return Q
+    pass
+
 def plot_dist(P):
     """
     Ploting the distribution P using barplot.
@@ -98,8 +100,11 @@ def evenBinom(n, p):
     Returns:
     - prob: The output probability.
     """
-    
-    return prob
+
+    # Define the RV
+    X = stats.binom(n, p)
+    print(type(X))
+    return np.sum(X.pmf([number for number in range(n) if number % 2 == 0]))
 
 def evenBinomFormula(n, p):
     """
@@ -112,8 +117,55 @@ def evenBinomFormula(n, p):
     Returns:
     - prob: The output probability.
     """
+    # First print the proof:
+    print("Proof: Closed Formula for P(X is even) where X ~ Binom(n, p)")
+    print("=" * 60)
+    print()
+    print("Let X ~ Binom(n, p)")
+    print("Denote p_even = P(X is even)")
+    print("Denote p_odd = P(X is odd)")
+    print()
+    print("Note that:")
+    print("  p_even + p_odd = 1")
+    print()
+    print("So it follows that:")
+    print("  p_even = 1 - p_odd")
+    print()
+    print("Now, denote the difference δ = p_even - p_odd")
+    print("Hence we also have:")
+    print("  p_odd = p_even - δ")
+    print()
+    print("Substituting into p_even + p_odd = 1:")
+    print("  p_even + (p_even - δ) = 1")
+    print("  2·p_even - δ = 1")
+    print("  2·p_even = 1 + δ")
+    print()
+    print("Therefore:")
+    print("  p_even = (1 + δ) / 2")
+    print()
+    print("That is, P(X is even) = (1 + δ) / 2")
+    print()
+    print("We can further express δ as:")
+    print()
+    print("δ = p_even - p_odd = Σ(-1)^k · C(n,k) · p^k · (1-p)^(n-k)")
+    print("  where (-1)^k gives +1 for even k, -1 for odd k")
+    print()
+    print("By Newton's binomial, setting a = -p and b = (1-p):")
+    print()
+    print("  (-p + (1-p))^n = Σ C(n,k) · (-p)^k · (1-p)^(n-k)")
+    print("  (1 - 2p)^n = Σ (-1)^k · C(n,k) · p^k · (1-p)^(n-k) = δ")
+    print()
+    print("Therefore: δ = (1 - 2p)^n")
+    print()
+    print("=" * 60)
+    print("Finally:")
+    print("  P(X is even) = (1 + (1 - 2p)^n) / 2")
+    print("=" * 60)
+
+
+    # Now compute the probability using the formula:
     
-    return prob
+    return (1 + (1 - 2*p)**n) / 2
 
 ### Question 5 ###
 
@@ -130,7 +182,8 @@ def three_RV(values, joint_probs):
     - v: The variance of X + Y + Z. (you cannot create the RV U = X + Y + Z) 
     """
     
-    return v
+    # return v
+    pass
 
 def three_RV_pairwise_independent(values, joint_probs):
     """
@@ -145,7 +198,8 @@ def three_RV_pairwise_independent(values, joint_probs):
     - v: The variance of X + Y + Z. (you cannot create the RV U = X + Y + Z)
     """
     
-    return v
+    #return v
+    pass
 
 def is_pairwise_collectively(X, Y, Z, joint_probs):
     """
