@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 import matplotlib.pyplot as plt
+from scipy.special import comb
 
 
 ### Question 1 ###
@@ -40,24 +41,82 @@ def empirical_centralized_third_moment(n=20, p=[0.2, 0.1, 0.1, 0.1, 0.2, 0.3], k
     Create k experiments where X is sampled. Calculate the empirical centralized third moment of Y based 
     on your k experiments.
     """
-    #if seed is not None:
-    #    np.random.seed(seed)
-    
-    #return empirical_moment
-    pass
+    if seed is not None:
+        np.random.seed(seed)
 
-def class_moment():
+    # Define X multinomial RV
+    X = stats.multinomial(n=n, p=p)
 
-    #return moment
-    pass
-def plot_moments():
+    # Perform k experiments where X is sampled
+    X_samples = X.rvs(size=k)
+
+    # Extract & calculate Y = X_2 + X_3 + X_4 samples out of X's
+    Y_samples = X_samples[:, 1] + X_samples[:, 2] + X_samples[:, 3]
+
+    # Empirical mean of Y
+    Y_mean = np.mean(Y_samples)
+
+    # Empirical 3rd central moment
+    empirical_moment = np.mean((Y_samples - Y_mean) ** 3)
     
-    #return dist_var
-    pass
-def plot_moments_smaller_variance():
-    
-    #return dist_var
-    pass
+    return empirical_moment
+
+
+def class_moment(n=20, p=[0.2, 0.1, 0.1, 0.1, 0.2, 0.3]):
+    # We define Y as Y~Binom(n,p_1 + p_2 + p_3)
+    p_success = p[1] + p[2] + p[3]
+
+    # Then we can apply the formula developed in class for the third central moment of a binomial RV
+    moment = n * p_success * (1 - p_success) * (1 - 2 * p_success)
+
+    return moment
+
+def plot_moments(t=1000, seed=None, n=20, p=[0.2, 0.1, 0.1, 0.1, 0.2, 0.3], k=100):
+    """
+    t: the number of times to run the empirical third central moment calculation
+    seed: the random state seed. The random state is initialized here so we can retain reproducibility across the # of times we perform the empirical moment calc.
+          Then, no seed is being passed to the empirical third moment calculation.
+          This way we get different empirical moments in each iteration such that the set of different results doesn't change.
+    n, p, k: parameters for the empirical third central moment calculation
+    """
+    # We set the initial seed once here instead of in
+    if seed:
+        np.random.seed(seed)
+
+    results = np.zeros(t)
+
+    # Calculate the empirical third central moment t times
+    for i in range(t):
+        results[i] = empirical_centralized_third_moment(n, p, k)
+
+    # Get the true central moment
+    true_central_moment = class_moment()
+
+    # Plot the histogram
+    plt.figure(figsize=(10, 6))
+    plt.hist(results, bins=30, alpha=0.7, color='skyblue', edgecolor='black', label='Empirical Results')
+    plt.axvline(x=true_central_moment, color='red', linestyle='--', linewidth=2,label=f'True moment: {true_central_moment:.3f}')
+    plt.title(f"Distribution of Empirical Centralized Third Moments ({t} Repeats)")
+    plt.xlabel("Centralized Third Moment Value")
+    plt.ylabel("Frequency")
+    plt.legend()
+    plt.grid(axis='y', alpha=0.5)
+    plt.show()
+
+    # Calculate the variance of the moments distribution
+    dist_var = np.var(results)
+    return dist_var
+
+def plot_moments_smaller_variance(x_experiments=500, seed=None):
+    """
+    This function plots the moments histogram by calling the plot_moments function with increased number of experiments that samples X.
+    Increasing the amount of experiments where we sample X -> more samples of Y -> better approximation of Y's third central moment in each
+    empirical_centralized_third_moment function call -> more stable results across several repeated calls to empirical_centralized_third_moment
+    -> lower variance in of the plotted distribution.
+    """
+    dist_var = plot_moments(k=x_experiments, seed=seed)
+    return dist_var
+
     
 ### Question 3 ###
 
@@ -222,9 +281,19 @@ def is_pairwise_collectively(X, Y, Z, joint_probs):
 def expectedC(n, p):
     """
     The program outputs the expected value of the RV C as defined in the notebook.
+    Explanation is provided in the notebook.
     """
-    
-    pass
+    # Generate numpy array [0,1,...,n]
+    k_values = np.arange(n + 1)
+
+    # Get pmf of X~binom(n,p) for each possible value
+    probs = stats.binom.pmf(k_values, n, p)
+
+    # Calculate the binomial coefficient for each vale
+    combinations = comb(n, k_values)
+
+    expected_val = np.sum(combinations * probs)
+    return expected_val.item()
 
 
 
