@@ -1,9 +1,10 @@
 ###### Your ID ######
-# ID1: 
+# ID1: 313415416
 # ID2: 
 #####################
 
-# imports 
+# imports
+from collections import defaultdict
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -18,20 +19,50 @@ def find_sample_size_binom():
     Using Binom to returns the minimal number of samples required to have requested probability of receiving 
     at least x defective products from a production line with a defective rate.
     """
-    pass
+    p = 0.03
+    x = 1
+    requested_prob = 0.85
+    n = np.ceil(np.log(1 - requested_prob) / np.log(1 - p))
+    return n
 
-def find_sample_size_nbinom():
+
+def find_sample_size_nbinom(p=0.03, requested_prob=0.85, k=1):
     """
-    Using NBinom to returns the minimal number of samples required to have requested probability of receiving 
+    Using NBinom to returns the minimal number of samples required to have requested probability of receiving
     at least x defective products from a production line with a defective rate.
     """
-    pass
+    num_samples = k - 1
+    prob = 0
+    while prob < requested_prob:
+        num_samples+= 1
+        prob = stats.nbinom.cdf(num_samples, k, p, loc=k)
+
+    return num_samples
 
 def compare_q1():
-    pass
+    p1 = 0.1
+    target_prob = 0.9
+    num_of_defects1 = 5
+    num_of_defects2 = 15
+    p2 = 0.3
+    n_1 = find_sample_size_nbinom(p1,target_prob,num_of_defects1)
+    n_2 = find_sample_size_nbinom(p2, target_prob, num_of_defects2)
+    return (n_1, n_2)
 
 def same_prob():
-    pass
+    num_samples = 15
+    p_1 = 0.1
+    p_2 = 0.3
+    k_1 = 5
+    k_2 = 15
+    prob_1 = stats.nbinom.cdf(num_samples, k_1, p_1, k_1)
+    prob_2 = stats.nbinom.cdf(num_samples, k_2, p_2, k_2)
+    while not np.isclose(prob_1, prob_2, atol=1e-2):
+        num_samples+=1
+        prob_1  = stats.nbinom.cdf(num_samples, k_1, p_1, k_1)
+        prob_2  = stats.nbinom.cdf(num_samples, k_2, p_2, k_2)
+
+    return num_samples
 
 
 ### Question 2 ###
@@ -117,12 +148,27 @@ def plot_moments_smaller_variance(x_experiments=500, seed=None):
     dist_var = plot_moments(k=x_experiments, seed=seed)
     return dist_var
 
-    
+
 ### Question 3 ###
+
+def helper_dict_to_np_array(origin_dict):
+    keys_arr = np.fromiter(iter=origin_dict.keys(), dtype=int)
+    probs_arr = np.fromiter(iter=origin_dict.values(), dtype=float)
+    target_arr = np.vstack((keys_arr, probs_arr), dtype=object)
+    return target_arr
+
+
+def TwoFoldConv(current_conv_dict, P, size_of_P):
+    Q = defaultdict(float)
+    for dict_key, dict_prob in current_conv_dict.items():
+        for i in range(size_of_P):
+            Q[dict_key + P[0][i]] += dict_prob * P[1][i]
+    return Q
+
 
 def NFoldConv(P, n):
     """
-    Calculating the distribution, Q, of the sum of n independent repeats of random variables, 
+    Calculating the distribution, Q, of the sum of n independent repeats of random variables,
     each of which has the distribution P.
 
     Input:
@@ -132,9 +178,14 @@ def NFoldConv(P, n):
     Returns:
     - Q: 2d numpy array: [[values], [probabilities]].
     """
-    
-    #return Q
-    pass
+    Q = dict(zip(P[0], P[1]))
+    size_of_P = P.shape[1]
+
+    for i in range(1, n):
+        Q = TwoFoldConv(Q, P, size_of_P)
+
+    return helper_dict_to_np_array(Q)
+
 
 def plot_dist(P):
     """
@@ -143,11 +194,16 @@ def plot_dist(P):
     Input:
     - P: 2d numpy array: [[values], [probabilities]].
     """
-    
-    pass
+    values = P[0]
+    probailities = P[1]
+    plt.bar(values, probailities)
+    plt.title("Distribution P")
+    plt.xlabel("values")
+    plt.ylabel("probabilities")
+    plt.show()
 
 
-### Qeustion 4 ###
+### Question 4 ###
 
 def evenBinom(n, p):
     """
@@ -226,41 +282,9 @@ def evenBinomFormula(n, p):
     
     return (1 + (1 - 2*p)**n) / 2
 
+
 ### Question 5 ###
-
 def three_RV(values, joint_probs):
-    """
- 
-    Input:          
-    - values: 3d numpy array of tuples: all the value combinations of X, Y, and Z
-      Each tuple has the form (x_i, y_j, z_k) representing the i, j, and k values of X, Y, and Z, respectively
-    - joint_probs: 3d numpy array: joint probability of X, Y, and Z
-      The marginal distribution of each RV can be calculated from the joint distribution
-    
-    Returns:
-    - v: The variance of X + Y + Z. (you cannot create the RV U = X + Y + Z) 
-    """
-    
-    # return v
-    pass
-
-def three_RV_pairwise_independent(values, joint_probs):
-    """
- 
-    Input:          
-    - values: 3d numpy array of tuples: all the value combinations of X, Y, and Z
-      Each tuple has the form (x_i, y_j, z_k) representing the i, j, and k values of X, Y, and Z, respectively
-    - joint_probs: 3d numpy array: joint probability of X, Y, and Z
-      The marginal distribution of each RV can be calculated from the joint distribution
-    
-    Returns:
-    - v: The variance of X + Y + Z. (you cannot create the RV U = X + Y + Z)
-    """
-    
-    #return v
-    pass
-
-def is_pairwise_collectively(X, Y, Z, joint_probs):
     """
 
     Input:
@@ -268,12 +292,132 @@ def is_pairwise_collectively(X, Y, Z, joint_probs):
       Each tuple has the form (x_i, y_j, z_k) representing the i, j, and k values of X, Y, and Z, respectively
     - joint_probs: 3d numpy array: joint probability of X, Y, and Z
       The marginal distribution of each RV can be calculated from the joint distribution
-    
+
+    Returns:
+    - v: The variance of X + Y + Z. (you cannot create the RV U = X + Y + Z)
+    """
+
+    """
+    my notes to self Steps:
+    1 - Find the marginal distribution of each RV
+    2 - Find the Expected Value of each RV
+    3 - Find the Variance of each RV
+    4 - Find the Cov of each pair of RVs
+    5 - Caluclate the Variance of the sum of RVs according to the found formula
+
+    """
+    # step 1
+    x_values = np.zeros(values.shape[0])
+    for i in range(values.shape[0]):
+        x_values[i] = values[i, 0, 0][0]
+    marginal_x_probs = np.sum(joint_probs, axis=(1, 2))
+    y_values = np.zeros(values.shape[1])
+    for i in range(values.shape[1]):
+        y_values[i] = values[0, i, 0][1]
+    marginal_y_probs = np.sum(joint_probs, axis=(0, 2))
+    z_values = np.zeros(values.shape[2])
+    for i in range(values.shape[2]):
+        z_values[i] = values[0, 0, i][2]
+    marginal_z_probs = np.sum(joint_probs, axis=(0, 1))
+
+    # step 2:
+    expected_x_value = np.sum(x_values * marginal_x_probs)
+    expected_y_value = np.sum(y_values * marginal_y_probs)
+    expected_z_value = np.sum(z_values * marginal_z_probs)
+
+    # step 3:
+    var_x_val = np.sum((x_values ** 2) * marginal_x_probs) - (expected_x_value ** 2)
+    var_y_val = np.sum((y_values ** 2) * marginal_y_probs) - (expected_y_value ** 2)
+    var_z_val = np.sum((z_values ** 2) * marginal_z_probs) - (expected_z_value ** 2)
+
+    # step 4:
+
+    cov_xy = helper_calc_cov(joint_probs, x_values, expected_x_value, y_values, expected_y_value, 2)
+    cov_xz = helper_calc_cov(joint_probs, x_values, expected_x_value, z_values, expected_z_value, 1)
+    cov_yz = helper_calc_cov(joint_probs, y_values, expected_y_value, z_values, expected_z_value, 0)
+
+    v = var_x_val + var_y_val + var_z_val + (2 * cov_xy) + (2 * cov_yz) + (2 * cov_xz)
+
+    return v
+
+
+def helper_calc_cov(original_joint_probs, first_rv_values, first_rv_mean, second_rv_values, second_rv_mean,
+                    ignored_rv_index):
+    joint_probs = np.sum(original_joint_probs, axis=ignored_rv_index)
+    joint_expected_values = 0.0
+    for i in range(first_rv_values.shape[0]):
+        for j in range(second_rv_values.shape[0]):
+            joint_expected_values += first_rv_values[i] * second_rv_values[j] * joint_probs[i, j]
+    return joint_expected_values - first_rv_mean * second_rv_mean
+
+
+def three_RV_pairwise_independent(values, joint_probs):
+    """
+
+    Input:
+    - values: 3d numpy array of tuples: all the value combinations of X, Y, and Z
+      Each tuple has the form (x_i, y_j, z_k) representing the i, j, and k values of X, Y, and Z, respectively
+    - joint_probs: 3d numpy array: joint probability of X, Y, and Z
+      The marginal distribution of each RV can be calculated from the joint distribution
+
+    Returns:
+    - v: The variance of X + Y + Z. (you cannot create the RV U = X + Y + Z)
+    """
+
+    x_values = np.zeros(values.shape[0])
+    for i in range(values.shape[0]):
+        x_values[i] = values[i, 0, 0][0]
+    marginal_x_probs = np.sum(joint_probs, axis=(1, 2))
+    y_values = np.zeros(values.shape[1])
+    for i in range(values.shape[1]):
+        y_values[i] = values[0, i, 0][1]
+    marginal_y_probs = np.sum(joint_probs, axis=(0, 2))
+    z_values = np.zeros(values.shape[2])
+    for i in range(values.shape[2]):
+        z_values[i] = values[0, 0, i][2]
+    marginal_z_probs = np.sum(joint_probs, axis=(0, 1))
+
+    # step 2:
+    expected_x_value = np.sum(x_values * marginal_x_probs)
+    expected_y_value = np.sum(y_values * marginal_y_probs)
+    expected_z_value = np.sum(z_values * marginal_z_probs)
+
+    # step 3:
+    var_x_val = np.sum((x_values ** 2) * marginal_x_probs) - (expected_x_value ** 2)
+    var_y_val = np.sum((y_values ** 2) * marginal_y_probs) - (expected_y_value ** 2)
+    var_z_val = np.sum((z_values ** 2) * marginal_z_probs) - (expected_z_value ** 2)
+
+    v = var_x_val + var_y_val + var_z_val
+
+    return v
+
+
+def is_pairwise_collectively(values, joint_probs):
+    """
+
+    Input:
+    - values: 3d numpy array of tuples: all the value combinations of X, Y, and Z
+      Each tuple has the form (x_i, y_j, z_k) representing the i, j, and k values of X, Y, and Z, respectively
+    - joint_probs: 3d numpy array: joint probability of X, Y, and Z
+      The marginal distribution of each RV can be calculated from the joint distribution
+
     Returns:
     TRUE or FALSE
     """
-    
-    pass
+    nx = joint_probs.shape[0]
+    ny = joint_probs.shape[1]
+    nz = joint_probs.shape[2]
+    marginal_x_prob = np.sum(joint_probs, axis=(1, 2))
+    marginal_y_prob = np.sum(joint_probs, axis=(0, 2))
+    marginal_z_prob = np.sum(joint_probs, axis=(0, 1))
+    for i_x in range(nx):
+        for i_y in range(ny):
+            for i_z in range(nz):
+                mult = marginal_x_prob[i_x] * marginal_y_prob[i_y] * marginal_z_prob[i_z]
+                if not np.isclose(a=mult, b=joint_probs[i_x, i_y, i_z], atol=1e-2):
+                    return False
+
+    return True
 
 
 ### Question 6 ###
